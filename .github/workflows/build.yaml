@@ -1,0 +1,46 @@
+name: Build and deploy
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build app
+        id: build
+        run: |
+          build_name=$(curl \
+            -X POST \
+            --fail \
+            --quiet \
+            -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            "${{ env.API_BASE }}/api/build/submit" | jq -r '.name')
+          echo "build_name=$build_name" >> $GITHUB_OUTPUT
+      - name: Poll for build completion
+        timeout-minutes: 5
+        run: |
+          while true; do
+            status=$(curl \
+              -X GET \
+              --fail \
+              --quiet \
+              -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" \
+              -H "Content-Type: application/json" \
+              "${{ env.API_BASE }}/api/build/poll/${{ steps.vars.build.build_name }}" | jq -r '.status')
+            echo "Got status: $status"
+            if [[ "$status" = "succeeded" ]] || [[ "$status" = "failed" ]]; then
+              break
+            fi
+          done
+      - name: Create new revision
+        run: |
+          curl \
+            -X POST \
+            --fail \
+            --quiet \
+            -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            "${{ env.API_BASE }}/api/revision/create"
