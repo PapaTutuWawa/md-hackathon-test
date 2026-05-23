@@ -18,7 +18,7 @@ jobs:
             --silent \
             -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" \
             -H "Content-Type: application/json" \
-            "${{ env.API_BASE }}/api/build/submit" | jq -r '.name')
+            "${{ vars.API_BASE }}/api/build/submit" | jq -r '.name')
           echo "build_name=$build_name" >> $GITHUB_OUTPUT
       - name: Poll for build completion
         timeout-minutes: 5
@@ -29,7 +29,7 @@ jobs:
               --silent \
               -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" \
               -H "Content-Type: application/json" \
-              "${{ env.API_BASE }}/api/build/poll/${{ steps.vars.build.build_name }}" | jq -r '.status')
+              "${{ vars.API_BASE }}/api/build/poll/${{ steps.vars.build.build_name }}" | jq -r '.status')
             echo "Got status: $status"
             if [[ "$status" = "succeeded" ]]; then
               break
@@ -48,7 +48,7 @@ jobs:
             --silent \
             -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" \
             -H "Content-Type: application/json" \
-            "${{ env.API_BASE }}/api/revision/create"
+            "${{ vars.API_BASE }}/api/revision/create"
       - name: Poll for deployment completion
         timeout-minutes: 5
         run: |
@@ -58,7 +58,7 @@ jobs:
               --silent \
               -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" \
               -H "Content-Type: application/json" \
-              "${{ env.API_BASE }}/api/build/poll/${{ steps.vars.build.build_name }}" | jq -r '.status')
+              "${{ vars.API_BASE }}/api/build/poll/${{ steps.vars.build.build_name }}" | jq -r '.status')
             echo "Got status: $status"
             if [[ "$status" = "ready" ]]; then
               break
